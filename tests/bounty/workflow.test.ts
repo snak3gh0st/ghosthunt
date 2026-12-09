@@ -71,7 +71,7 @@ describe("personal bug bounty workflow", () => {
     const r = await req("POST", "/api/bounty/programs", programInput);
     expect(r.statusCode).toBe(201);
     const p = r.json();
-    const evaluated = await req("POST", `/api/bounty/programs/${p.id}/assessment`, { target: "https://api.example.test/account", objective: "Compare ownership checks with two test accounts", timeBudgetMinutes: 120, access: "test-accounts", policyReviewed: true, limits: "Only own test data; stop on unrelated data." });
+    const evaluated = await req("POST", `/api/bounty/programs/${p.id}/assessment`, { target: "https://api.example.test/account", objective: "Compare ownership checks with two test accounts", workflow: "Fluxo isolado com dados sintéticos", hypothesis: "Conferir a proteção esperada no fluxo sintético", impactGoal: "Documentar uma diferença reproduzível entre contas controladas", timeBudgetMinutes: 120, access: "test-accounts", policyReviewed: true, limits: "Only own test data; stop on unrelated data." });
     expect(evaluated.statusCode).toBe(200);
     expect((await req("POST", `/api/bounty/programs/${p.id}/assessment/approve`, { assessmentId: evaluated.json().assessment.id })).statusCode).toBe(200);
     return (await store.read()).programs.find(item => item.id === p.id)!;
@@ -403,7 +403,7 @@ describe("personal bug bounty workflow", () => {
     const runBody = { tool: "cbh-classify", target: complete.target };
     expect((await req("POST", `/api/bounty/programs/${p.id}/runs`, runBody)).statusCode).toBe(409);
     expect(runner).not.toHaveBeenCalled(); expect((await store.read()).runs).toHaveLength(0);
-    const assessed = (await req("POST", `/api/bounty/programs/${p.id}/assessment`, { target: complete.target, objective: "Review access control with owned test accounts", timeBudgetMinutes: 60, access: "test-accounts", policyReviewed: true, limits: "Own test accounts only." })).json();
+    const assessed = (await req("POST", `/api/bounty/programs/${p.id}/assessment`, { target: complete.target, objective: "Review access control with owned test accounts", workflow: "Fluxo isolado com dados sintéticos", hypothesis: "Conferir a proteção esperada no fluxo sintético", impactGoal: "Documentar uma diferença reproduzível entre contas controladas", timeBudgetMinutes: 60, access: "test-accounts", policyReviewed: true, limits: "Own test accounts only." })).json();
     expect((await req("POST", `/api/bounty/programs/${p.id}/assessment/approve`, { assessmentId: assessed.assessment.id })).statusCode).toBe(200);
     await req("PUT", `/api/bounty/programs/${p.id}`, { ...programInput, focus: "A different feature" });
     expect((await req("GET", `/api/bounty/programs/${p.id}/assessment`)).json().approved).toBe(false);
@@ -412,7 +412,7 @@ describe("personal bug bounty workflow", () => {
   });
   it("does not approve a plan with missing requirements", async () => {
     const p = (await req("POST", "/api/bounty/programs", programInput)).json();
-    const assessed = (await req("POST", `/api/bounty/programs/${p.id}/assessment`, { target: "https://api.example.test/admin", objective: "Review permitted public information", timeBudgetMinutes: 60, access: "pending", policyReviewed: false, limits: "" })).json();
+    const assessed = (await req("POST", `/api/bounty/programs/${p.id}/assessment`, { target: "https://api.example.test/admin", objective: "Review permitted public information", workflow: "Fluxo isolado com dados sintéticos", hypothesis: "Conferir a proteção esperada no fluxo sintético", impactGoal: "Documentar uma diferença reproduzível entre contas controladas", timeBudgetMinutes: 60, access: "pending", policyReviewed: false, limits: "" })).json();
     expect(assessed.assessment.blockers).toHaveLength(4);
     expect((await req("POST", `/api/bounty/programs/${p.id}/assessment/approve`, { assessmentId: assessed.assessment.id })).statusCode).toBe(422);
   });

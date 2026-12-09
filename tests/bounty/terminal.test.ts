@@ -62,7 +62,7 @@ async function start() {
       policy: "Public test fixtures only.",
     },
   });
-  const evaluated = await app.inject({ method: "POST", url: `/api/bounty/programs/${p.json().id}/assessment`, headers: { "x-api-key": key }, payload: { target: "https://app.example.test", objective: "Review isolated fixture behavior", timeBudgetMinutes: 30, access: "public", policyReviewed: true, limits: "Synthetic process output only; no target requests." } });
+  const evaluated = await app.inject({ method: "POST", url: `/api/bounty/programs/${p.json().id}/assessment`, headers: { "x-api-key": key }, payload: { target: "https://app.example.test", objective: "Review isolated fixture behavior", workflow: "Fluxo isolado com dados sintéticos", hypothesis: "Conferir a proteção esperada no fluxo sintético", impactGoal: "Documentar uma diferença reproduzível entre contas controladas", timeBudgetMinutes: 30, access: "public", policyReviewed: true, limits: "Synthetic process output only; no target requests." } });
   await app.inject({ method: "POST", url: `/api/bounty/programs/${p.json().id}/assessment/approve`, headers: { "x-api-key": key }, payload: { assessmentId: evaluated.json().assessment.id } });
   const r = await app.inject({
     method: "POST",

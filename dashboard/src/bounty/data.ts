@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import type { Integrations, Workspace, AssessmentState, ScopeReview } from "./types";
+import type { ReviewSignal } from "../../../src/bounty/signals";
 
 export const statusLabels: Record<string, string> = {
   hypothesis: "Hipótese",
@@ -38,12 +39,16 @@ export function useWorkspace() {
 export function useIntegrations() {
   return useQuery({
     queryKey: ["bounty-integrations"],
-    queryFn: () => api.get<Integrations>("/bounty/integrations"),
-    staleTime: 30000,
+    queryFn: () => api.get<Integrations>("/bounty/integrations?refresh=true"),
+    staleTime: 15000,
+    refetchInterval: 15000,
   });
 }
+export function useReviewSignals(programId?: string) {
+  return useQuery({ queryKey: ["bounty-signals", programId || "all"], refetchInterval: 10000, queryFn: () => api.get<ReviewSignal[]>(`/bounty/signals${programId ? `?programId=${encodeURIComponent(programId)}` : ""}`) });
+}
 export function usePentest(programId?: string) {
-  return useQuery({ queryKey: ["bounty-pentest", programId], enabled: !!programId, queryFn: () => api.get<{ installed: boolean; status: string; scopeVersion: number; blockers: string[] } | null>(`/bounty/programs/${programId}/pentest`), refetchInterval: 3000 });
+  return useQuery({ queryKey: ["bounty-pentest", programId], enabled: !!programId, queryFn: () => api.get<{ installed: boolean; status: string; scopeVersion: number; blockers: string[]; updatedAt?: string } | null>(`/bounty/programs/${programId}/pentest`), refetchInterval: 3000 });
 }
 export function useAssessment(programId?: string) {
   return useQuery({ queryKey: ["bounty-assessment", programId], enabled: !!programId, queryFn: () => api.get<AssessmentState>(`/bounty/programs/${programId}/assessment`) });

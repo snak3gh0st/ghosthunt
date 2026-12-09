@@ -52,6 +52,7 @@ export const findingStatuses = [
   "paid",
 ] as const;
 export interface Finding extends FindingInput {
+  sourceSignalId?: string;
   sourceRunId?: string;
   sourceStageId?: string;
   reportApproval?: { revision: string; approvedAt: string };
@@ -108,6 +109,7 @@ export interface Advice {
   outputTruncated?: boolean;
 }
 export interface Workspace {
+  signalReviews?: Record<string, { status: "pending" | "investigating" | "dismissed"; note: string; updatedAt: string }>;
   version: 1;
   programs: Program[];
   findings: Finding[];

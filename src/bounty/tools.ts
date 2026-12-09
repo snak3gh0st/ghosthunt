@@ -109,8 +109,8 @@ export const toolDefinitions = [
   },
 ] as const;
 
-export async function toolStatus(directory: string) {
-  const [isolation, burp, native, runtimes] = await Promise.all([isolationStatus(directory), burpStatus(), nativeManifest(directory), localRuntimes()]);
+export async function toolStatus(directory: string, fresh = false) {
+  const [isolation, burp, native, runtimes] = await Promise.all([isolationStatus(directory, fresh), burpStatus(), nativeManifest(directory), localRuntimes()]);
   let burpCapabilities: string[] = [];
   if (burp.online) {
     try { burpCapabilities = (await inspectBurp(AbortSignal.timeout(3000))).tools.map((tool) => tool.name); } catch {}

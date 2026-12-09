@@ -13,6 +13,7 @@
     "test:web:browser": "node scripts/bounty-browser-test.mjs",
     "test:web:terminal": "node scripts/bounty-terminal-browser-test.mjs",
     "test:web:investigation": "node scripts/bounty-investigation-browser-test.mjs",
+    "test:web:usability": "node scripts/bounty-usability-browser-test.mjs",
     "isolation:prepare": "node scripts/prepare-isolation.mjs",
     "test:isolation": "node scripts/bounty-isolation-smoke.mjs",
     "test:vpn": "node scripts/bounty-vpn-smoke.mjs",

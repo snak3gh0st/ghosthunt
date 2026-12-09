@@ -7,6 +7,7 @@ import { ErrorNote, External, Loading } from "./shared";
 import { useRefresh, useWorkspace } from "./data";
 import type { CatalogProgram, Program } from "./types";
 import ProgramForm from "./ProgramForm";
+import ProgramComparison from "./ProgramComparison";
 
 export default function Programs() {
   const workspace = useWorkspace();
@@ -18,6 +19,7 @@ export default function Programs() {
   const [paid, setPaid] = useState(true);
   const [openOnly, setOpenOnly] = useState(true);
   const [limit, setLimit] = useState(30);
+  const [assetType, setAssetType] = useState("all");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState<unknown>(null);
   const catalog = useQuery({
@@ -35,6 +37,7 @@ export default function Programs() {
       (p) =>
         (!paid || p.offersBounties) &&
         (!openOnly || p.open) &&
+        (assetType === "all" || p.inScope.some(rule => assetType === "source" ? /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(rule) : !/^https:\/\/github\.com\//.test(rule))) &&
         `${p.name} ${p.handle}`.toLowerCase().includes(deferred.toLowerCase()),
     ) || [];
   async function add(item: CatalogProgram) {
@@ -82,6 +85,7 @@ export default function Programs() {
       <ErrorNote error={workspace.error || error} />
       {!showCatalog ? (
         <>
+          {workspace.data && <ProgramComparison programs={workspace.data.programs} />}
           <section className="b-section">
             <div className="b-section-head">
               <h2>Seus programas</h2>
@@ -145,6 +149,7 @@ export default function Programs() {
             </button>
           </div>
           <div className="b-toolbar">
+            <label>Tipo de ativo<select aria-label="Tipo de ativo do catálogo" value={assetType} onChange={e => { setAssetType(e.target.value); setLimit(30); }}><option value="all">Todos os ativos</option><option value="web">Web e API</option><option value="source">Código no GitHub</option></select></label>
             <label className="b-search">
               <Search size={17} />
               <input

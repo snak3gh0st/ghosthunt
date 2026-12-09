@@ -3,6 +3,7 @@ import {mkdtemp,rm,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';import {join,resolve} from 'node:path';import {randomUUID} from 'node:crypto';import assert from 'node:assert/strict';
 import {BountyStore} from '../dist/bounty/store.js';import {buildBountyApp} from '../dist/bounty/server.js';
 import {runInvestigation} from '../dist/bounty/investigation.js';import {runProcess} from '../dist/bounty/process.js';
+import {runtimeFixture} from './bounty-ui-fixtures.mjs';
 const directory=await mkdtemp(join(tmpdir(),'ghosthunt-investigation-ui-')),store=new BountyStore(directory),key=randomUUID();await store.init();
 const calls=[];
 const app=await buildBountyApp({store,apiKey:key,dashboard:resolve('dashboard/dist'),runner:async(tool,target,program,signal)=>{
@@ -18,12 +19,14 @@ const app=await buildBountyApp({store,apiKey:key,dashboard:resolve('dashboard/di
 }});
 const headers={'x-api-key':key};
 const p=(await app.inject({method:'POST',url:'/api/bounty/programs',headers,payload:{name:'Synthetic investigation workflow',url:'https://hackerone.com/example',inScope:['https://github.com/example/lab'],scopeConfirmed:true,automationAllowed:true,policy:'Read public source only; never execute fetched code.'}})).json();
-const assessment=(await app.inject({method:'POST',url:`/api/bounty/programs/${p.id}/assessment`,headers,payload:{target:p.inScope[0],objective:'Review ownership boundaries in a controlled source fixture',timeBudgetMinutes:60,access:'public',policyReviewed:true,limits:'Synthetic child processes only. No target requests.'}})).json();
+const assessment=(await app.inject({method:'POST',url:`/api/bounty/programs/${p.id}/assessment`,headers,payload:{target:p.inScope[0],objective:'Review ownership boundaries in a controlled source fixture', workflow: "Fluxo isolado com dados sintéticos", hypothesis: "Conferir a proteção esperada no fluxo sintético", impactGoal: "Documentar uma diferença reproduzível entre contas controladas",timeBudgetMinutes:60,access:'public',policyReviewed:true,limits:'Synthetic child processes only. No target requests.'}})).json();
 assert.equal((await app.inject({method:'POST',url:`/api/bounty/programs/${p.id}/assessment/approve`,headers,payload:{assessmentId:assessment.assessment.id}})).statusCode,200);
 await app.listen({host:'127.0.0.1',port:0});const base=`http://127.0.0.1:${app.server.address().port}`;
 const browser=await chromium.launch({channel:'chrome',headless:true});const errors=[];let diagnosticPage;
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});diagnosticPage=page;page.on('pageerror',error=>errors.push(error.message));await page.addInitScript(k=>localStorage.setItem('ghosthunt_api_key',k),key);
+ await page.route('**/api/bounty/integrations?refresh=true',route=>route.fulfill({json:runtimeFixture()}));
+ await page.route(`**/api/bounty/programs/${p.id}/pentest`,route=>route.fulfill({json:{installed:true,status:'ready',scopeVersion:p.scopeVersion,blockers:[]}}));
  await page.goto(base+`/?program=${p.id}`,{waitUntil:'domcontentloaded'});
  await page.getByRole('button',{name:'Iniciar investigação por etapas',exact:true}).click();
  await page.locator('[data-testid="live-terminal"] .xterm').waitFor();

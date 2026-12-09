@@ -36,8 +36,9 @@ export default function IsolationPanel({ data, compact = false, refresh }: { dat
         <div className="b-vpn-actions"><label className="b-button b-secondary"><Upload size={14} />{busy === "upload" ? "Importando…" : "Importar arquivo .conf"}<input type="file" accept=".conf" aria-label="Importar configuração WireGuard" disabled={!!busy} onChange={(e) => void upload(e.target.files?.[0])} /></label><button className="b-button" onClick={() => void connect()} disabled={!!busy || !state.imageReady || !state.wireguardConfigured}>{busy === "connect" ? "Conectando…" : "Conectar VPN"}</button></div>
       </div>
       {message && <p className="b-help" role="status">{message}</p>}<ErrorNote error={error} />
-      <details className="b-runtime-inventory"><summary>Inventário da imagem: {Object.values(state.installedTools).filter(Boolean).length} ferramentas instaladas</summary><div>{Object.entries(state.installedTools).map(([name, installed]) => <span key={name}><code>{name}</code><span className="b-badge">{installed ? "Instalada" : "Ausente"}</span></span>)}</div></details>
-      {!state.imageReady && <div className="b-command"><code>npm run isolation:prepare</code></div>}
+      {state.checkedAt && <p className="b-help">Conferência atual: {new Date(state.checkedAt).toLocaleString("pt-BR")}.</p>}
+      {state.inventoryVerified || state.imageReady ? <details className="b-runtime-inventory"><summary>Inventário conferido: {Object.values(state.installedTools).filter(Boolean).length} ferramentas instaladas</summary><div>{Object.entries(state.installedTools).map(([name, installed]) => <span key={name}><code>{name}</code><span className="b-badge">{installed ? "Instalada" : "Ausente"}</span></span>)}</div></details> : <p className="b-notice">Inventário ainda não conferido. {state.dockerReady ? "Prepare o ambiente do programa para verificar a imagem e as ferramentas." : "Abra o Docker Desktop e clique em Verificar estado. A indisponibilidade do Docker não significa que as ferramentas foram removidas."}</p>}
+      {state.dockerReady && !state.imageReady && <div className="b-command"><code>npm run isolation:prepare</code></div>}
     </div>
   </section>;
 }

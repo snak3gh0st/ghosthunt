@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -15,6 +15,8 @@ import ProgramAssessment from "./ProgramAssessment";
 import InvestigationPanel from "./InvestigationPanel";
 import type { Finding } from "./types";
 import ScopeConfirmation from "./ScopeConfirmation";
+import PentestPreparation from "./PentestPreparation";
+import SignalQueue from "./SignalQueue";
 import AdviceProvider from "./AdviceProvider";
 import RunForm from "./RunForm";
 import { useConsole } from "./console-context";
@@ -132,10 +134,12 @@ export default function ProgramDetail() {
               "Defina uma hipótese e reúna as evidências da sua investigação."}
           </p>
         </div>
-        <div className="b-program-actions"><button className="b-button" disabled={console.busy || !program.scopeConfirmed || !assessment.data?.approved || pentest.data?.status === "preparing"} onClick={() => void console.launch(program.id, "pentest-prepare", defaultTarget || program.url).catch(setError)}>{pentest.data?.installed ? "Verificar preparo" : "Iniciar pentest"}</button><External href={program.url}>Abrir programa</External></div>
+        <div className="b-program-actions"><External href={program.url}>Abrir programa</External></div>
       </div>
       <ErrorNote error={error} />
       <ErrorNote error={integrations.error} />
+      <PentestPreparation program={program} target={defaultTarget} />
+      <SignalQueue programId={program.id} compact />
       <ScopeConfirmation key={program.id} program={program}/>
       <ProgramAssessment key={program.id} program={program} />
       <InvestigationPanel key={`${program.id}-${defaultTarget}`} program={program} target={defaultTarget} />
@@ -349,12 +353,12 @@ function RunRow({
   onOpenTerminal: (run: Run) => void;
   onCancel: (runId: string) => void;
 }) {
-  const initialOpen = useRef(item.status === "running");
+  const [initialOpen] = useState(() => item.status === "running");
   return (
     <details
       className="b-run"
       id={`run-${item.id}`}
-      open={initialOpen.current || undefined}
+      open={initialOpen || undefined}
     >
       <summary>
         <strong>{item.tool}</strong>

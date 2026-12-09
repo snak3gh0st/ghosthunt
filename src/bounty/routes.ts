@@ -33,6 +33,7 @@ import { RunTerminals } from "./terminal.js";
 import { withExecution } from "./execution.js";
 import { investigationPlan } from "./investigation-model.js";
 import { scopeReview } from "./scope-review.js";
+import { reviewSignals, documentSignal } from "./signals.js";
 
 export interface BountyOptions {
   store: BountyStore;
@@ -150,10 +151,30 @@ export async function bountyRoutes(
       },
     };
   });
-  app.get("/bounty/integrations", async () => ({
-    ...(await toolStatus(store.directory)),
+  app.get<{ Querystring: { refresh?: string } }>("/bounty/integrations", async (req) => ({
+    ...(await toolStatus(store.directory, req.query.refresh === "true")),
     skills: supportedSkills,
   }));
+  app.get<{ Querystring: { programId?: string } }>("/bounty/signals", async req => {
+    const data = await store.read();
+    if (req.query.programId) programById(data, req.query.programId);
+    return reviewSignals(data).filter(item => !req.query.programId || item.programId === req.query.programId);
+  });
+  app.put<{ Params: { id: string } }>("/bounty/signals/:id", async req => {
+    const input = z.object({ status: z.enum(["pending", "investigating", "dismissed"]), note: z.string().trim().max(2000).default("") }).parse(req.body);
+    return store.mutate(data => {
+      const item = reviewSignals(data).find(item => item.id === req.params.id);
+      if (!item) throw new BountyError(404, "Sinal não encontrado.");
+      if (item.findingId) throw new BountyError(409, "Este sinal já tem uma hipótese. Continue no achado vinculado.");
+      (data.signalReviews ??= {})[item.id] = { ...input, updatedAt: now() };
+      return reviewSignals(data).find(signal => signal.id === item.id);
+    });
+  });
+  app.post<{ Params: { id: string } }>("/bounty/signals/:id/finding", async (req, reply) => {
+    const input = z.object({ note: z.string().trim().max(2000).optional() }).parse(req.body || {});
+    const finding = await store.mutate(data => documentSignal(data, req.params.id, input.note));
+    return reply.code(201).send(finding);
+  });
   app.get<{ Params: { id: string } }>("/bounty/programs/:id/pentest", async (req) => readPentest(store.directory, programById(await store.read(), req.params.id)));
   app.get<{ Params: { id: string } }>("/bounty/programs/:id/assessment", async (req) => assessmentState(programById(await store.read(), req.params.id)));
   app.get<{ Params: { id: string } }>("/bounty/programs/:id/scope-review", async req=>reviewProgramScope(programById(await store.read(),req.params.id)));

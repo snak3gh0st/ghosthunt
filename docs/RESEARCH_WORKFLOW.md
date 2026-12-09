@@ -1,5 +1,32 @@
 # Program selection through report approval
 
+## Focused workflow, 2026-11-24
+
+The program comparison shows declared reward eligibility, its source, access and time
+budget. Missing information stays unknown. The assessment now requires a specific workflow,
+hypothesis and impact to demonstrate. Reward eligibility, published terms and an HTTPS source
+must be documented by the researcher before a paying program can be recommended for focused
+reward research. Practice remains possible with explicit unknown/ineligible reward status.
+The application does not verify published reward conditions automatically. Older assessments
+remain saved but need a new focused assessment and approval before execution.
+
+**Sinais para validar** groups completed-stage observations by source and tool. Investigating,
+dismissed and restored decisions and notes persist separately from the original run. Creating
+a hypothesis is idempotent per group and retains the original run, stage, scope and bounded
+tool-output evidence. It never confirms reproduction, validates impact or approves a report.
+Scope changes prevent reusing the observation to create a new finding. The queue is available
+in the command center, overview, program and findings screens, including an all-program view.
+
+**Preparar ambiente** prepares dependencies without analyzing the target. The current Docker,
+image/Conda and VPN status is displayed separately from a previous installation. Investigation
+buttons remain blocked while the current runtime or approved plan is unavailable. An unavailable
+inventory is shown as not checked, rather than zero installed tools. Changing the command-center
+program selector preserves the command-center route.
+
+`npm run test:web:usability` exercises these UI transitions, durable triage, focused assessment,
+report gaps and responsive layouts with explicit synthetic runtime fixtures. It does not prove
+actual VPN/tool readiness and performs no target execution or paid API calls.
+
 ## Select and assess
 
 Selecting a catalog program or a program in the execution selector opens its program page,

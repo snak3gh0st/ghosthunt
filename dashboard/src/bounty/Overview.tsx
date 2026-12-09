@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Target } from "lucide-react";
 import { Badge, ErrorNote, Loading } from "./shared";
-import { currency, date, useWorkspace } from "./data";
+import { currency, date, useWorkspace, useReviewSignals } from "./data";
+import SignalQueue from "./SignalQueue";
 
 export default function Overview() {
   const { data, error, isPending } = useWorkspace();
+  const signals = useReviewSignals();
+  const pendingSignals = signals.data?.some(item => ["pending", "investigating"].includes(item.status));
   if (isPending) return <Loading />;
   if (!data) return <ErrorNote error={error} />;
   const active = data.findings.filter(
@@ -64,6 +67,7 @@ export default function Overview() {
           </strong>
         </div>
       </div>
+      <SignalQueue compact />
       <section className="b-section">
         <div className="b-section-head">
           <h2>
@@ -99,14 +103,12 @@ export default function Overview() {
         ) : (
           <div className="b-empty">
             <Target size={27} strokeWidth={1.4} />
-            <h3>Comece pelo programa certo</h3>
+            <h3>{pendingSignals ? "Continue pelos sinais já coletados" : "Comece pelo programa certo"}</h3>
             <p>
-              O catálogo mostra programas do HackerOne. O filtro de recompensas
-              já vem ativado. Adicione um programa e confira as regras antes de
-              começar.
+              {pendingSignals ? "Revise a fila acima, escolha uma observação e registre uma hipótese específica para validar." : "O catálogo mostra programas do HackerOne. Adicione um programa e confira as regras antes de começar."}
             </p>
-            <Link className="b-button" to="/programs">
-              Explorar catálogo <ArrowRight size={16} />
+            <Link className="b-button" to={pendingSignals ? "/findings#signals" : "/programs"}>
+              {pendingSignals ? "Revisar sinais existentes" : "Explorar catálogo"} <ArrowRight size={16} />
             </Link>
           </div>
         )}

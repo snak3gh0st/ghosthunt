@@ -49,7 +49,7 @@ async function gateway(config: IsolationConfig) {
 let cached: { directory: string; expires: number; value: Awaited<ReturnType<typeof readStatus>> } | undefined;
 async function readStatus(directory: string) {
   const config = await isolationConfig(directory);
-  const base = { engine: "docker", conda: false, imageReady: false, dockerReady: false, vpnReady: false, networkReady: false, installedTools: {} as Record<string, boolean>, expectedTools: [...protectedBinaries] as string[], wireguardConfigured: false, reason: "Prepare a imagem de análise: npm run isolation:prepare" };
+  const base = { engine: "docker", checkedAt: new Date().toISOString(), inventoryVerified: false, conda: false, imageReady: false, dockerReady: false, vpnReady: false, networkReady: false, installedTools: {} as Record<string, boolean>, expectedTools: [...protectedBinaries] as string[], wireguardConfigured: false, reason: "Prepare a imagem de análise: npm run isolation:prepare" };
   try {
     try { await access(join(directory, "runtime", "wg0.conf")); base.wireguardConfigured = true; } catch {}
     const info = await docker(["info", "--format", "{{.ServerVersion}}"], { timeout: 5000, onStdout: () => {}, onStderr: () => {} });
@@ -60,7 +60,7 @@ async function readStatus(directory: string) {
     const inventory = await docker([...containerArgs(config.imageId, name), "--inventory"], { timeout: 20000, onStdout: () => {}, onStderr: () => {} });
     if (inventory.code) return { ...base, reason: "Imagem de análise indisponível. Prepare a imagem Docker." };
     const data = JSON.parse(inventory.output.trim());
-    base.imageReady = true; base.conda = data.conda === "base" && data.prefix === "/opt/conda" && data.uid === 1000;
+    base.imageReady = true; base.inventoryVerified = true; base.conda = data.conda === "base" && data.prefix === "/opt/conda" && data.uid === 1000;
     base.installedTools = data.tools;
     const vpn = await gateway(config);
     base.vpnReady = !!vpn;

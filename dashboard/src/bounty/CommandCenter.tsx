@@ -6,6 +6,7 @@ import { Badge, ErrorNote, Loading } from "./shared";
 import IsolationPanel from "./IsolationPanel";
 import ToolLauncher from "./ToolLauncher";
 import InvestigationPanel from "./InvestigationPanel";
+import SignalQueue from "./SignalQueue";
 
 export default function CommandCenter() {
   const workspace = useWorkspace(),
@@ -17,7 +18,7 @@ export default function CommandCenter() {
     const program = workspace.data.programs.find(p=>p.id===params.get("program")) || workspace.data.programs[0];
     const rule = program?.inScope.find(rule=>!rule.includes("*")) || "";
     const target = rule.includes("://") ? rule : rule ? `https://${rule}` : "";
-    return <><div className="b-page-head"><div><h1>Command center</h1><p>Conferindo o inventário do executor. Seus programas e operações continuam disponíveis.</p></div></div>{program && <InvestigationPanel program={program} target={target} />}<ErrorNote error={integrations.error}/><Loading/></>;
+    return <><div className="b-page-head"><div><h1>Command center</h1><p>Conferindo o inventário do executor. Seus programas e operações continuam disponíveis.</p></div></div><SignalQueue programId={params.get("program") || undefined} compact />{program && <InvestigationPanel program={program} target={target} />}<ErrorNote error={integrations.error}/><Loading/></>;
   }
   if (!workspace.data || !integrations.data)
     return <ErrorNote error={workspace.error || integrations.error} />;
@@ -84,6 +85,7 @@ export default function CommandCenter() {
         </div>
       </div>
       <IsolationPanel data={integrations.data} compact />
+      <SignalQueue programId={params.get("program") || undefined} compact />
       <div className="b-operations-layout">
       <ToolLauncher data={integrations.data} />
       <section className="b-section b-session-panel">

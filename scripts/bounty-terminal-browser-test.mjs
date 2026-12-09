@@ -49,7 +49,7 @@ await app.inject({
   },
 });
 const preparedProgram = (await store.read()).programs[0];
-const evaluated = await app.inject({method:'POST',url:`/api/bounty/programs/${preparedProgram.id}/assessment`,headers:{'x-api-key':key},payload:{target:'https://app.example.test',objective:'Review isolated synthetic process output',timeBudgetMinutes:30,access:'public',policyReviewed:true,limits:'No selected-target requests; process fixtures only.'}});
+const evaluated = await app.inject({method:'POST',url:`/api/bounty/programs/${preparedProgram.id}/assessment`,headers:{'x-api-key':key},payload:{target:'https://app.example.test',objective:'Review isolated synthetic process output', workflow: "Fluxo isolado com dados sintéticos", hypothesis: "Conferir a proteção esperada no fluxo sintético", impactGoal: "Documentar uma diferença reproduzível entre contas controladas",timeBudgetMinutes:30,access:'public',policyReviewed:true,limits:'No selected-target requests; process fixtures only.'}});
 assert.equal(evaluated.statusCode,200);
 const approved = await app.inject({method:'POST',url:`/api/bounty/programs/${preparedProgram.id}/assessment/approve`,headers:{'x-api-key':key},payload:{assessmentId:evaluated.json().assessment.id}});
 assert.equal(approved.statusCode,200);

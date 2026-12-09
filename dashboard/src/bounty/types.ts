@@ -18,6 +18,8 @@ export interface Program {
   updatedAt: string;
 }
 export interface Finding {
+  sourceSignalId?: string;
+  sourceStageId?: string;
   sourceRunId?: string;
   reportApproval?: { revision: string; approvedAt: string };
   id: string;
@@ -115,7 +117,7 @@ export interface ScopeReview {scopeVersion:number;confirmed:boolean;inScope:stri
 export interface Integrations {
   toolkit?: { expected: string[]; installed: string[]; missing: string[]; legacy: {id:string;replacement:string;reason:string}[] };
   zap?: { installed: boolean; mode: string; running: boolean };
-  isolation?: { engine: string; conda: boolean; imageReady: boolean; dockerReady: boolean; vpnReady: boolean; networkReady: boolean; wireguardConfigured: boolean; installedTools: Record<string, boolean>; reason: string };
+  isolation?: { engine: string; checkedAt?: string; inventoryVerified?: boolean; conda: boolean; imageReady: boolean; dockerReady: boolean; vpnReady: boolean; networkReady: boolean; wireguardConfigured: boolean; installedTools: Record<string, boolean>; reason: string };
   cloudAdvisorReady?: boolean;
   native?: { available: boolean; python: string; tools: { id: string; installed: boolean; mode: string }[]; engines: { id: string; role: string; phase: string; kind: string; available: boolean }[] };
   tools: {

@@ -7,6 +7,7 @@ import { useConsole } from "./console-context";
 import { ErrorNote } from "./shared";
 import type { Integrations } from "./types";
 import InvestigationPanel from "./InvestigationPanel";
+import PentestPreparation from "./PentestPreparation";
 
 const category = (id: string) => id.startsWith("repo-") ? "Código" : id.startsWith("burp-") ? "Burp" : id === "cbh-classify" ? "Orientação" : "Recon";
 const nativeLabels: Record<string, string> = { "ghosthunt-status": "Sessão", "ghosthunt-doctor": "Diagnóstico", "ghosthunt-engines": "Engines", "ghosthunt-playbooks": "Playbooks", "ghosthunt-report": "Gerar resumo" };
@@ -40,11 +41,11 @@ export default function ToolLauncher({ data }: { data: Integrations }) {
   return <section className="b-section b-tool-launcher" aria-label="Executar ferramentas">
     <div className="b-section-head"><h2><TerminalSquare size={17} /> Área de operação</h2><span className="b-wire-label">{ready} {ready === 1 ? "FERRAMENTA PRONTA" : "FERRAMENTAS PRONTAS"}</span></div>
     <div className="b-target-bar">
-      <label>Programa<select aria-label="Programa da execução" value={program?.id || ""} onChange={(e) => { setTarget(null); navigate(`/programs/${e.target.value}#assessment`); }}><option value="" disabled>Selecione um programa</option>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label>Programa<select aria-label="Programa da execução" value={program?.id || ""} onChange={(e) => { setTarget(null); navigate(`/?program=${e.target.value}`); }}><option value="" disabled>Selecione um programa</option>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label>Alvo no escopo<input aria-label="Alvo da execução" type="url" value={currentTarget} onChange={(e) => setTarget(e.target.value)} placeholder="https://alvo-permitido.example" /></label>
       {program && <Link className="b-scope-link" to={`/programs/${program.id}`}>Escopo v{program.scopeVersion}<ArrowUpRight size={14} /></Link>}
     </div>
-    {program && <div className="b-pentest-start"><div><strong>{!assessment.data?.approved ? "Avaliação necessária antes do pentest" : session.data?.installed ? "Ambiente instalado para este escopo" : "Prepare o ambiente deste programa"}</strong><span>{!assessment.data?.approved ? "Confira viabilidade, política, escopo e plano de investigação." : session.data?.status === "preparing" ? "Instalação em andamento. Acompanhe o terminal." : session.data?.blockers?.join(" ") || "Plano aprovado. Instala ferramentas e Burp MCP; confere Conda e VPN."}</span></div>{!assessment.data?.approved ? <Link className="b-button" to={`/programs/${program.id}#assessment`}>Avaliar programa</Link> : <button className="b-button" disabled={console.busy || !program.scopeConfirmed || session.data?.status === "preparing"} onClick={() => void launch("pentest-prepare")}>{session.data?.installed ? "Verificar preparo" : "Iniciar pentest"}</button>}</div>}
+    {program && <PentestPreparation program={program} target={currentTarget} />}
     {!program && <p className="b-notice">Adicione um programa e confira o escopo. <Link to="/programs">Escolher programa</Link></p>}
     <div className="b-native-toolbar" aria-label="Controles da sessão Ghosthunt">
       <span>Sessão nativa · controles locais</span>
@@ -59,7 +60,7 @@ export default function ToolLauncher({ data }: { data: Integrations }) {
     <div className="b-tool-table">
       <div className="b-tool-table-head"><span>FERRAMENTA</span><span>MODO</span><span>EXECUTAR</span></div>
       {visible.map((tool) => <div className={`b-tool-entry ${tool.reason ? "is-blocked" : ""} ${params.get("tool") === tool.id ? "is-selected" : ""}`} key={tool.id}>
-        <div className="b-tool-identity"><div><strong>{tool.name}</strong><span className="b-tool-installation">{tool.mode === "import" ? "MCP externo" : tool.installed ? "Docker · instalada" : "Docker · ausente"}</span><p className="b-tool-description">{tool.description}</p>{tool.reason && <p className="b-tool-reason"><LockKeyhole size={11} />{tool.reason}</p>}</div></div>
+        <div className="b-tool-identity"><div><strong>{tool.name}</strong><span className="b-tool-installation">{tool.mode === "import" ? "MCP externo" : !data.isolation?.dockerReady ? "Docker · conferência pendente" : tool.installed ? "Docker · instalada" : "Docker · ausente"}</span><p className="b-tool-description">{tool.description}</p>{tool.reason && <p className="b-tool-reason"><LockKeyhole size={11} />{tool.reason}</p>}</div></div>
         <span className={`b-tool-mode mode-${tool.mode}`}>{modes[tool.mode] || tool.mode}</span>
         <button className="b-run-trigger" onClick={() => void launch(tool.id)} disabled={!!tool.reason || console.busy} aria-label={`Rodar ${tool.name}`} title={tool.reason || "Executar e abrir terminal ao vivo"}><Play size={13} fill="currentColor" />{console.busy ? "INICIANDO" : "RODAR"}</button>
       </div>)}

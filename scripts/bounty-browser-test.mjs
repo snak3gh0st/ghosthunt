@@ -88,15 +88,17 @@ try {
   await page.getByText('Escopo confirmado. Continue na avaliação abaixo.',{exact:true}).waitFor();
   const preparedProgram = (await store.read()).programs[0];
   assert.equal(preparedProgram.scopeConfirmed,true);assert.equal(preparedProgram.scopeVersion,2);
-  assert.equal(await page.getByRole('button', {name:'Iniciar pentest',exact:true}).isDisabled(), true);
-  await page.getByLabel('Objetivo da investigação',{exact:true}).fill('Review ownership checks with two controlled test accounts.');
+  assert.equal(await page.getByRole('button', {name:'Iniciar investigação por etapas',exact:true}).isDisabled(), true);
+  await page.getByLabel('Fluxo ou trecho a investigar',{exact:true}).fill('Review ownership checks with two controlled test accounts.');
+  await page.getByLabel('Hipótese a verificar',{exact:true}).fill('A test resource must be restricted to its owning account.');
+  await page.getByLabel('Impacto que precisaria demonstrar',{exact:true}).fill('Independent reproduction must demonstrate access across controlled accounts.');
   await page.getByLabel('Acesso necessário',{exact:true}).selectOption('test-accounts');
   await page.getByLabel('Limites e critérios de parada',{exact:true}).fill('Only controlled accounts; stop on unrelated data; no target requests in this synthetic test.');
   await page.getByLabel('Revisei a política oficial e a elegibilidade do ativo selecionado',{exact:true}).check();
   await page.getByRole('button',{name:'Analisar viabilidade',exact:true}).click();
   await page.getByRole('button',{name:'Aprovar plano e liberar pentest',exact:true}).click();
   await page.getByText('Plano aprovado',{exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'Iniciar pentest',exact:true}).isEnabled(),true);
+  assert.equal(await page.getByRole('button',{name:'Preparar ambiente',exact:true}).isEnabled(),true);
   for (const width of [1440, 834, 390]) {
     await page.setViewportSize({width,height:1000});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Assessment overflow');
@@ -106,7 +108,7 @@ try {
   const runtime = JSON.parse(await readFile(join(directory, "runtime", "config.json"), "utf8"));
   if(process.argv.includes('--real-preparation')) {
     const started=page.waitForResponse(r=>r.url().endsWith('/runs')&&r.request().method()==='POST');
-    await page.getByRole('button',{name:'Iniciar pentest',exact:true}).click();
+    await page.getByRole('button',{name:'Preparar ambiente',exact:true}).click();
     assert.equal((await started).status(),202);
     await page.locator('.b-terminal-dock[data-status="completed"]').waitFor({timeout:900000});
     const session=JSON.parse(await readFile(join(directory,'pentests',`${preparedProgram.id}.json`),'utf8'));
@@ -117,7 +119,7 @@ try {
     await mkdir(join(directory, "pentests"), { recursive: true });
     await writeFile(join(directory, "pentests", `${preparedProgram.id}.json`), JSON.stringify({ installed: true, imageId: runtime.imageId, status: "blocked", blockers: ["Synthetic workflow fixture"], scopeVersion: preparedProgram.scopeVersion }));
   }
-  await page.getByRole("button", { name: "Verificar preparo", exact: true }).waitFor();
+  await page.getByText("Houve uma instalação para este escopo. Ela não confirma que os serviços estão disponíveis agora.", {exact:true}).waitFor().catch(async () => { await page.getByRole("button", {name:"Verificar preparo",exact:true}).waitFor(); });
   const providers = page.getByLabel("Onde executar a IA");
   await providers.waitFor();
   assert.equal(await providers.inputValue(), "local");
